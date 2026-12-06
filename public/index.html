@@ -222,7 +222,39 @@
           ☷ Mis anotaciones
         </button>
       </div>
+<div id="studyNoteEditor" class="study-note-editor hidden">
 
+  <label for="studyNoteText">
+    Mi nota personal
+  </label>
+
+  <textarea
+    id="studyNoteText"
+    rows="4"
+    maxlength="3000"
+    placeholder="Escribe aquí tus ideas, reflexiones o comentarios..."
+  ></textarea>
+
+  <div class="study-note-actions">
+    <button
+      id="saveStudyNote"
+      class="button"
+      type="button"
+    >
+      Guardar nota
+    </button>
+
+    <button
+      id="cancelStudyNote"
+      class="button button-outline"
+      type="button"
+    >
+      Cancelar
+    </button>
+  </div>
+
+</div>
+      
       <p id="studySelectionStatus" aria-live="polite">
         Selecciona un fragmento del libro para resaltarlo o añadir una nota.
       </p>
