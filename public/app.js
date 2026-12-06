@@ -2910,6 +2910,59 @@ document.querySelectorAll(".highlight-color").forEach(button => {
   });
 });
 
+/* ========================================
+   ABRIR Y CANCELAR NOTA PERSONAL
+======================================== */
+
+bindEvent("#addStudyNote", "click", () => {
+  const editor = $("#studyNoteEditor");
+  const textarea = $("#studyNoteText");
+  const status = $("#studySelectionStatus");
+
+  if (!state.studySelection) {
+    if (status) {
+      status.textContent =
+        "Primero selecciona un fragmento del libro para añadir una nota.";
+    }
+    return;
+  }
+
+  if (!state.user) {
+    if (status) {
+      status.textContent =
+        "Inicia sesión para guardar tus notas personales.";
+    }
+    return;
+  }
+
+  editor?.classList.remove("hidden");
+
+  if (textarea) {
+    textarea.value = "";
+    textarea.focus();
+  }
+
+  if (status) {
+    status.textContent =
+      "Escribe tu nota sobre el fragmento seleccionado.";
+  }
+});
+
+bindEvent("#cancelStudyNote", "click", () => {
+  $("#studyNoteEditor")?.classList.add("hidden");
+
+  const textarea = $("#studyNoteText");
+
+  if (textarea) {
+    textarea.value = "";
+  }
+
+  const status = $("#studySelectionStatus");
+
+  if (status) {
+    status.textContent = "Edición de nota cancelada.";
+  }
+});
 
 /* TRADUCCIÓN */
 
