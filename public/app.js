@@ -2964,6 +2964,91 @@ bindEvent("#cancelStudyNote", "click", () => {
   }
 });
 
+/* ========================================
+   GUARDAR NOTA PERSONAL
+======================================== */
+
+bindEvent("#saveStudyNote", "click", async () => {
+
+  const selection = state.studySelection;
+  const textarea = $("#studyNoteText");
+  const status = $("#studySelectionStatus");
+
+  if (!selection || !state.currentBook) return;
+
+  const note = textarea?.value.trim();
+
+  if (!note) {
+    if (status) {
+      status.textContent =
+        "Escribe una nota antes de guardarla.";
+    }
+    return;
+  }
+
+  if (!state.user) {
+    if (status) {
+      status.textContent =
+        "Inicia sesión para guardar tus notas.";
+    }
+    return;
+  }
+
+  const isPrivate =
+    state.currentBook.isPrivate === true;
+
+  const endpoint = isPrivate
+    ? "/api/annotations?private=1"
+    : "/api/annotations";
+
+  const payload = {
+    bookId: selection.bookId,
+    isPrivate: isPrivate,
+    type: "note",
+    chapter: selection.chapter,
+    paragraphIndex: selection.paragraphIndex,
+    startOffset: selection.startOffset,
+    endOffset: selection.endOffset,
+    selectedText: selection.selectedText,
+    note: note
+  };
+
+  try {
+
+    await api(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    await loadStudyAnnotations(
+      selection.bookId,
+      isPrivate
+    );
+
+    $("#studyNoteEditor")?.classList.add("hidden");
+
+    if (textarea) {
+      textarea.value = "";
+    }
+
+    if (status) {
+      status.textContent =
+        "¡Nota personal guardada correctamente!";
+    }
+
+  } catch (error) {
+
+    console.error("Error al guardar la nota:", error);
+
+    if (status) {
+      status.textContent =
+        "No se pudo guardar la nota. Inténtalo nuevamente.";
+    }
+
+  }
+
+});
+
 /* TRADUCCIÓN */
 
 bindEvent("#translateButton", "click", () => {
