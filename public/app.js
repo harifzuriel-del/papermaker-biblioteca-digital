@@ -3131,6 +3131,24 @@ bindEvent("#translateButton", "click", () => {
 });
 
 /* ========================================
+   ESCAPAR TEXTO HTML
+======================================== */
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
+
+    return entities[character];
+  });
+}
+
+/* ========================================
    AÑO DEL PIE DE PÁGINA
 ======================================== */
 
