@@ -4558,3 +4558,43 @@ if (yearElement) {
     justify-content: center !important;
   }
 }
+/* ========================================
+   EDITOR DE NOTAS PERSONALES
+======================================== */
+
+.study-note-editor {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.study-note-editor label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.study-note-editor textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.study-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.study-note-editor.hidden {
+  display: none;
+}
