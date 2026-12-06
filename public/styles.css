@@ -4598,3 +4598,66 @@ if (yearElement) {
 .study-note-editor.hidden {
   display: none;
 }
+/* ========================================
+   LISTA DE ANOTACIONES
+======================================== */
+
+.study-annotations-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 15px;
+  padding: 15px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.study-annotations-list h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.study-annotation-item {
+  position: relative;
+  display: grid;
+  gap: 9px;
+  padding: 13px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+}
+
+.study-annotation-item strong {
+  font-size: 14px;
+}
+
+.study-annotation-quote {
+  margin: 0;
+  padding: 10px;
+  border-left: 4px solid #9ed8ff;
+  background: rgba(158, 216, 255, .15);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.study-annotation-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.study-annotation-item small {
+  color: var(--muted, #777);
+  font-size: 12px;
+}
+
+.study-annotation-color {
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(0, 0, 0, .15);
+  border-radius: 50%;
+}
+
+.study-annotations-list.hidden {
+  display: none;
+     }
