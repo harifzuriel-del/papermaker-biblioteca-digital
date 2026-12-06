@@ -1788,10 +1788,22 @@ async function loadStudyAnnotations(bookId, isPrivate = false) {
   JSON.stringify(data.annotations, null, 2)
 );
     
-    if (status) {
-      status.textContent =
-        `Consulta completada. Anotaciones recuperadas: ${state.studyAnnotations.length}`;
-    }
+   if (status) {
+  const detalle = state.studyAnnotations.map(annotation => ({
+    id: annotation.id,
+    type: annotation.type,
+    chapter: annotation.chapter,
+    paragraphIndex: annotation.paragraphIndex,
+    startOffset: annotation.startOffset,
+    endOffset: annotation.endOffset,
+    selectedText: annotation.selectedText,
+    color: annotation.color
+  }));
+
+  status.textContent =
+    "ANOTACIONES RECUPERADAS: " +
+    JSON.stringify(detalle);
+   }
 
   } catch (error) {
     console.error("Error al recuperar anotaciones:", error);
