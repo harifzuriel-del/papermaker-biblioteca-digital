@@ -6,7 +6,7 @@ const state = {
   privateProgress: {},
   user: null,
   authMode: "login",
-  currentBook: null,
+  currentBook: null, 
   content: null,
   chapter: 0,
   fontSize: 19,
@@ -3053,6 +3053,7 @@ bindEvent("#saveStudyNote", "click", async () => {
    MOSTRAR MIS ANOTACIONES
 ======================================== */
 
+
 bindEvent("#viewStudyNotes", "click", () => {
 
   const list = $("#studyAnnotationsList");
@@ -3069,7 +3070,7 @@ bindEvent("#viewStudyNotes", "click", () => {
     return;
   }
 
-  content.innerHTML = annotations.map(annotation => {
+  content.innerHTML = annotations.map((annotation, index) => {
 
     const isNote = annotation.type === "note";
 
@@ -3113,12 +3114,21 @@ bindEvent("#viewStudyNotes", "click", () => {
           Capítulo ${Number(annotation.chapter) + 1}
         </small>
 
+        <button
+          type="button"
+          class="go-to-annotation"
+          data-annotation-index="${index}"
+        >
+          Ir al fragmento →
+        </button>
+
       </article>
     `;
 
   }).join("");
 
 });
+  
 
 /* TRADUCCIÓN */
 
