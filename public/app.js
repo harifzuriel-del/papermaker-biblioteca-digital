@@ -3128,7 +3128,68 @@ bindEvent("#viewStudyNotes", "click", () => {
   }).join("");
 
 });
-  
+
+
+bindEvent("#studyAnnotationsContent", "click", async (event) => {
+
+  const button = event.target.closest(".go-to-annotation");
+
+  if (!button) return;
+
+  const index = Number(button.dataset.annotationIndex);
+  const annotation = state.studyAnnotations[index];
+
+  if (!annotation || !state.currentBook) return;
+
+  const targetChapter = Number(annotation.chapter);
+
+  if (
+    !Number.isInteger(targetChapter) ||
+    targetChapter < 0 ||
+    targetChapter >= state.content.chapters.length
+  ) {
+    return;
+  }
+
+  // Cambiar al capítulo de la anotación.
+  state.showingTranslation = false;
+  state.chapter = targetChapter;
+
+  state.translatedChapter = null;
+
+  renderChapter();
+
+  // Esperar a que termine la paginación.
+  requestAnimationFrame(() => {
+
+    const fragments = state.readerPageFragments || [];
+
+    const targetPage = fragments.findIndex(page =>
+      page.some(fragment =>
+        Number(fragment.paragraphIndex) ===
+        Number(annotation.paragraphIndex) &&
+        Number(fragment.startOffset) <=
+        Number(annotation.startOffset) &&
+        Number(fragment.endOffset) >
+        Number(annotation.startOffset)
+      )
+    );
+
+    if (targetPage === -1) {
+      toast("No se encontró la página de esta anotación.");
+      return;
+    }
+
+    state.readerPage = targetPage;
+
+    displayReaderSpread();
+
+    $("#studyAnnotationsList")?.classList.add("hidden");
+
+  });
+
+});
+    
 
 /* TRADUCCIÓN */
 
