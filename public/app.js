@@ -3055,7 +3055,73 @@ bindEvent("#saveStudyNote", "click", async () => {
 
 
 
-    
+ bindEvent("#viewStudyNotes", "click", () => {
+
+  const list = $("#studyAnnotationsList");
+  const content = $("#studyAnnotationsContent");
+  const annotations = state.studyAnnotations || [];
+
+  if (!list || !content) return;
+
+  list.classList.remove("hidden");
+
+  if (annotations.length === 0) {
+    content.innerHTML =
+      "<p>Todavía no tienes anotaciones en este libro.</p>";
+    return;
+  }
+
+  content.innerHTML = annotations.map((annotation, index) => {
+
+    const isNote = annotation.type === "note";
+
+    const title = isNote
+      ? "✎ Nota personal"
+      : "🖍 Resaltado";
+
+    const selectedText = escapeHTML(
+      annotation.selectedText || ""
+    );
+
+    const noteText = escapeHTML(
+      annotation.note || ""
+    );
+
+    const color = /^#[0-9a-fA-F]{6}$/.test(annotation.color || "")
+      ? annotation.color
+      : "#ffe66d";
+
+    return `
+      <article class="study-annotation-item">
+
+        <strong>${title}</strong>
+
+        <p class="study-annotation-quote">
+          "${selectedText}"
+        </p>
+
+        ${isNote ? `
+          <p class="study-annotation-note">
+            ${noteText}
+          </p>
+        ` : `
+          <span
+            class="study-annotation-color"
+            style="background:${color}"
+          ></span>
+        `}
+
+        <small>
+          Capítulo ${Number(annotation.chapter) + 1}
+        </small>
+
+      </article>
+    `;
+
+  }).join("");
+
+});
+  
 
 /* TRADUCCIÓN */
 
