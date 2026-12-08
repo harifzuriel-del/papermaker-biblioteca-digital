@@ -3054,80 +3054,81 @@ bindEvent("#saveStudyNote", "click", async () => {
 ======================================== */
 
 
-bindEvent("#viewStudyNotes", "click", () => {
+bindEvent("#studyAnnotationsContent", "click", async (event) => {
 
-  const list = $("#studyAnnotationsList");
-  const content = $("#studyAnnotationsContent");
-  const annotations = state.studyAnnotations || [];
+  const button = event.target.closest(".go-to-annotation");
 
-  if (!list || !content) return;
+  if (!button) return;
 
-  list.classList.remove("hidden");
+  const index = Number(button.dataset.annotationIndex);
+  const annotation = state.studyAnnotations[index];
 
-  if (annotations.length === 0) {
-    content.innerHTML =
-      "<p>Todavía no tienes anotaciones en este libro.</p>";
+  if (!annotation || !state.currentBook) return;
+
+  const targetChapter = Number(annotation.chapter);
+
+  if (
+    !Number.isInteger(targetChapter) ||
+    targetChapter < 0 ||
+    targetChapter >= state.content.chapters.length
+  ) {
     return;
   }
 
-  content.innerHTML = annotations.map((annotation, index) => {
+  state.showingTranslation = false;
+  state.translatedChapter = null;
+  state.chapter = targetChapter;
 
-    const isNote = annotation.type === "note";
+  renderChapter();
 
-    const title = isNote
-      ? "✎ Nota personal"
-      : "🖍 Resaltado";
+  const waitForPagination = (attempt = 0) => {
 
-    const selectedText = escapeHTML(
-      annotation.selectedText || ""
+    const fragments = state.readerPageFragments || [];
+
+    const hasParagraph = fragments.some(page =>
+      page.some(fragment =>
+        Number(fragment.paragraphIndex) ===
+        Number(annotation.paragraphIndex)
+      )
     );
 
-    const noteText = escapeHTML(
-      annotation.note || ""
+    if (!hasParagraph && attempt < 30) {
+      requestAnimationFrame(() => {
+        waitForPagination(attempt + 1);
+      });
+      return;
+    }
+
+    const targetPage = fragments.findIndex(page =>
+      page.some(fragment =>
+        Number(fragment.paragraphIndex) ===
+        Number(annotation.paragraphIndex) &&
+        Number(fragment.startOffset) <=
+        Number(annotation.startOffset) &&
+        Number(fragment.endOffset) >
+        Number(annotation.startOffset)
+      )
     );
 
-    const color = /^#[0-9a-fA-F]{6}$/.test(annotation.color || "")
-      ? annotation.color
-      : "#ffe66d";
+    if (targetPage === -1) {
+      toast("No se encontró la página de esta anotación.");
+      return;
+    }
 
-    return `
-      <article class="study-annotation-item">
+    state.readerPage = targetPage;
 
-        <strong>${title}</strong>
+    displayReaderSpread();
 
-        <p class="study-annotation-quote">
-          "${selectedText}"
-        </p>
+    $("#studyAnnotationsList")?.classList.add("hidden");
 
-        ${isNote ? `
-          <p class="study-annotation-note">
-            ${noteText}
-          </p>
-        ` : `
-          <span
-            class="study-annotation-color"
-            style="background:${color}"
-          ></span>
-        `}
+  };
 
-        <small>
-          Capítulo ${Number(annotation.chapter) + 1}
-        </small>
-
-        <button
-          type="button"
-          class="go-to-annotation"
-          data-annotation-index="${index}"
-        >
-          Ir al fragmento →
-        </button>
-
-      </article>
-    `;
-
-  }).join("");
+  requestAnimationFrame(() => {
+    waitForPagination();
+  });
 
 });
+
 
 
 bindEvent("#studyAnnotationsContent", "click", async (event) => {
