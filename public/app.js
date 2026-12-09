@@ -3118,6 +3118,13 @@ bindEvent("#saveStudyNote", "click", async () => {
         <small>
           Capítulo ${Number(annotation.chapter) + 1}
         </small>
+        <button
+  type="button"
+  class="go-to-annotation"
+  data-annotation-index="${index}"
+>
+  Ir al fragmento →
+</button>
 
       </article>
     `;
