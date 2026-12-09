@@ -3132,7 +3132,87 @@ bindEvent("#saveStudyNote", "click", async () => {
   }).join("");
 
 });
-  
+
+
+/* ========================================
+   IR AL FRAGMENTO DE UNA ANOTACIÓN
+======================================== */
+
+bindEvent("#studyAnnotationsContent", "click", async event => {
+  const button = event.target.closest(".go-to-annotation");
+
+  if (!button) return;
+
+  const index = Number(button.dataset.annotationIndex);
+  const annotation = state.studyAnnotations?.[index];
+
+  if (!annotation) return;
+
+  const chapterIndex = Number(annotation.chapter);
+
+  if (
+    !Number.isInteger(chapterIndex) ||
+    chapterIndex < 0 ||
+    chapterIndex >= state.content.chapters.length
+  ) {
+    return;
+  }
+
+  // Cambiar al capítulo de la anotación.
+  state.chapter = chapterIndex;
+  state.showingTranslation = false;
+  state.translatedChapter = null;
+
+  // Preparar el resaltado temporal del fragmento.
+  state.studySelection = {
+    bookId: String(state.currentBook?.id || ""),
+    chapter: chapterIndex,
+    paragraphIndex: Number(annotation.paragraphIndex),
+    startOffset: Number(annotation.startOffset),
+    endOffset: Number(annotation.endOffset),
+    selectedText: annotation.selectedText || ""
+  };
+
+  state.studySelectionColor =
+    annotation.color || "#ffe66d";
+
+  // Renderizar el capítulo.
+  renderChapter();
+
+  // Esperar a que termine la paginación.
+  let targetPage = -1;
+
+  for (let attempt = 0; attempt < 60; attempt++) {
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    const fragments = state.readerPageFragments || [];
+
+    targetPage = fragments.findIndex(pageFragments =>
+      pageFragments.some(fragment =>
+        Number(fragment.paragraphIndex) ===
+          Number(annotation.paragraphIndex) &&
+        Number(fragment.endOffset) >
+          Number(annotation.startOffset) &&
+        Number(fragment.startOffset) <
+          Number(annotation.endOffset)
+      )
+    );
+
+    if (targetPage !== -1) break;
+  }
+
+  if (targetPage === -1) {
+    toast("No se pudo localizar el fragmento.");
+    return;
+  }
+
+  // Ir a la página encontrada.
+  state.readerPage = targetPage;
+
+  displayReaderSpread();
+  queueProgressSave();
+});
+
 
 /* TRADUCCIÓN */
 
