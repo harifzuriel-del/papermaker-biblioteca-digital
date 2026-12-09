@@ -3139,6 +3139,10 @@ bindEvent("#saveStudyNote", "click", async () => {
 
 });
 
+bindEvent("#addStudyBookmark", "click", () => {
+  saveStudyBookmark();
+});
+
 /* ========================================
    MOSTRAR MIS ANOTACIONES
 ======================================== */
