@@ -3243,8 +3243,9 @@ const title = isBookmark
 });
 
 
+
 /* ========================================
-   IR AL FRAGMENTO DE UNA ANOTACIÓN
+   IR AL FRAGMENTO O PÁGINA MARCADA
 ======================================== */
 
 bindEvent("#studyAnnotationsContent", "click", async event => {
@@ -3267,36 +3268,53 @@ bindEvent("#studyAnnotationsContent", "click", async event => {
     return;
   }
 
-  // Cambiar al capítulo de la anotación.
   state.chapter = chapterIndex;
   state.showingTranslation = false;
   state.translatedChapter = null;
 
-  // Preparar el resaltado temporal del fragmento.
-  state.studySelection = {
-    bookId: String(state.currentBook?.id || ""),
-    chapter: chapterIndex,
-    paragraphIndex: Number(annotation.paragraphIndex),
-    startOffset: Number(annotation.startOffset),
-    endOffset: Number(annotation.endOffset),
-    selectedText: annotation.selectedText || ""
-  };
+  // Preparar la posición temporal.
+  state.studySelection = null;
 
-  state.studySelectionColor =
-    annotation.color || "#ffe66d";
-
-  // Renderizar el capítulo.
   renderChapter();
 
   // Esperar a que termine la paginación.
-  let targetPage = -1;
-
   for (let attempt = 0; attempt < 60; attempt++) {
     await new Promise(resolve => requestAnimationFrame(resolve));
 
+    if (state.readerPageFragments?.length) break;
+  }
+
+  if (annotation.type === "bookmark") {
+    const pageNumber = Number(annotation.pageNumber);
+    const totalPages = getReaderPageCount();
+
+    if (
+      !Number.isInteger(pageNumber) ||
+      pageNumber < 1 ||
+      pageNumber > totalPages
+    ) {
+      toast("No se pudo localizar la página marcada.");
+      return;
+    }
+
+    state.readerPage = pageNumber - 1;
+
+  } else {
+    state.studySelection = {
+      bookId: String(state.currentBook?.id || ""),
+      chapter: chapterIndex,
+      paragraphIndex: Number(annotation.paragraphIndex),
+      startOffset: Number(annotation.startOffset),
+      endOffset: Number(annotation.endOffset),
+      selectedText: annotation.selectedText || ""
+    };
+
+    state.studySelectionColor =
+      annotation.color || "#ffe66d";
+
     const fragments = state.readerPageFragments || [];
 
-    targetPage = fragments.findIndex(pageFragments =>
+    const targetPage = fragments.findIndex(pageFragments =>
       pageFragments.some(fragment =>
         Number(fragment.paragraphIndex) ===
           Number(annotation.paragraphIndex) &&
@@ -3307,20 +3325,18 @@ bindEvent("#studyAnnotationsContent", "click", async event => {
       )
     );
 
-    if (targetPage !== -1) break;
-  }
+    if (targetPage === -1) {
+      toast("No se pudo localizar el fragmento.");
+      return;
+    }
 
-  if (targetPage === -1) {
-    toast("No se pudo localizar el fragmento.");
-    return;
+    state.readerPage = targetPage;
   }
-
-  // Ir a la página encontrada.
-  state.readerPage = targetPage;
 
   displayReaderSpread();
   queueProgressSave();
 });
+
 
 
 /* ========================================
