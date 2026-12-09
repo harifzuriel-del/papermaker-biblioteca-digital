@@ -3126,6 +3126,15 @@ bindEvent("#saveStudyNote", "click", async () => {
   Ir al fragmento →
 </button>
 
+<button
+  type="button"
+  class="delete-annotation"
+  data-annotation-index="${index}"
+>
+  Eliminar anotación
+</button>
+
+
       </article>
     `;
 
@@ -3211,6 +3220,65 @@ bindEvent("#studyAnnotationsContent", "click", async event => {
 
   displayReaderSpread();
   queueProgressSave();
+});
+
+
+/* ========================================
+   ELIMINAR ANOTACIÓN INDIVIDUAL
+======================================== */
+
+bindEvent("#studyAnnotationsContent", "click", async event => {
+  const button = event.target.closest(".delete-annotation");
+
+  if (!button) return;
+
+  const index = Number(button.dataset.annotationIndex);
+  const annotation = state.studyAnnotations?.[index];
+
+  if (!annotation) return;
+
+  const confirmed = confirm(
+    "¿Seguro que deseas eliminar esta anotación?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const isPrivate = state.currentBook?.isPrivate === true;
+
+    const endpoint =
+      `/api/annotations/${encodeURIComponent(annotation.id)}` +
+      (isPrivate ? "?private=1" : "");
+
+    await api(endpoint, {
+      method: "DELETE"
+    });
+
+    state.studyAnnotations = state.studyAnnotations.filter(
+      item => item.id !== annotation.id
+    );
+
+    if (
+      state.studySelection &&
+      state.studySelection.bookId === String(state.currentBook?.id || "") &&
+      state.studySelection.chapter === Number(annotation.chapter) &&
+      state.studySelection.paragraphIndex === Number(annotation.paragraphIndex) &&
+      state.studySelection.startOffset === Number(annotation.startOffset) &&
+      state.studySelection.endOffset === Number(annotation.endOffset)
+    ) {
+      state.studySelection = null;
+    }
+
+    renderChapter(getReadingPosition());
+
+    $("#viewStudyNotes").click();
+
+    toast("Anotación eliminada correctamente.");
+
+  } catch (error) {
+    console.error("Error al eliminar anotación:", error);
+    toast("No se pudo eliminar la anotación: " + error.message);
+  }
 });
 
 
