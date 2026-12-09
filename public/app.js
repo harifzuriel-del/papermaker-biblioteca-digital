@@ -2892,6 +2892,92 @@ async function saveStudyHighlight() {
   }
 }
 
+
+async function saveStudyBookmark() {
+  const status = $("#studySelectionStatus");
+
+  if (!state.currentBook) return;
+
+  if (!state.user) {
+    if (status) {
+      status.textContent =
+        "Inicia sesión para guardar tus páginas marcadas.";
+    }
+    return;
+  }
+
+  const bookId = String(state.currentBook.id || "");
+  const chapter = Number(state.chapter);
+  const pageNumber = Number(state.readerPage) + 1;
+  const isPrivate = state.currentBook.isPrivate === true;
+
+  if (!bookId || !Number.isInteger(chapter) || chapter < 0 ||
+      !Number.isInteger(pageNumber) || pageNumber < 1) {
+    if (status) {
+      status.textContent = "No se pudo identificar la página actual.";
+    }
+    return;
+  }
+
+  const alreadySaved = (state.studyAnnotations || []).some(
+    annotation =>
+      annotation.type === "bookmark" &&
+      Number(annotation.chapter) === chapter &&
+      Number(annotation.pageNumber) === pageNumber
+  );
+
+  if (alreadySaved) {
+    if (status) {
+      status.textContent = "Esta página ya está marcada.";
+    }
+    return;
+  }
+
+  const endpoint = isPrivate
+    ? "/api/annotations?private=1"
+    : "/api/annotations";
+
+  const payload = {
+    bookId,
+    isPrivate,
+    type: "bookmark",
+    chapter,
+    paragraphIndex: 0,
+    startOffset: 0,
+    pageNumber
+  };
+
+  try {
+    const result = await api(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    state.studyAnnotations.push({
+      id: result.id,
+      type: "bookmark",
+      chapter,
+      paragraphIndex: 0,
+      startOffset: 0,
+      pageNumber
+    });
+
+    if (status) {
+      status.textContent =
+        `¡Página ${pageNumber} del capítulo ${chapter + 1} marcada correctamente!`;
+    }
+
+  } catch (error) {
+    console.error("Error al marcar la página:", error);
+
+    if (status) {
+      status.textContent =
+        "No se pudo marcar la página. Inténtalo nuevamente.";
+    }
+  }
+      }
+    
+
 /* ========================================
    SELECCIONAR COLOR DE RESALTADO
 ======================================== */
