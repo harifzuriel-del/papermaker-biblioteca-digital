@@ -1793,6 +1793,10 @@ async function loadStudyAnnotations(bookId, isPrivate = false) {
     `Anotaciones recuperadas: ${state.studyAnnotations.length}`;
    }
 
+    if (state.content?.chapters?.length) {
+  renderChapter(getReadingPosition());
+    }
+
   } catch (error) {
     console.error("Error al recuperar anotaciones:", error);
 
