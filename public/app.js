@@ -3168,10 +3168,13 @@ bindEvent("#addStudyBookmark", "click", () => {
   content.innerHTML = annotations.map((annotation, index) => {
 
     const isNote = annotation.type === "note";
+const isBookmark = annotation.type === "bookmark";
 
-    const title = isNote
-      ? "✎ Nota personal"
-      : "🖍 Resaltado";
+const title = isBookmark
+  ? "◇ Página marcada"
+  : isNote
+    ? "✎ Nota personal"
+    : "🖍 Resaltado";
 
     const selectedText = escapeHTML(
       annotation.selectedText || ""
