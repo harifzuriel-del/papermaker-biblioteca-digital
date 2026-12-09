@@ -3193,30 +3193,37 @@ const title = isBookmark
 
         <strong>${title}</strong>
 
-        <p class="study-annotation-quote">
-          "${selectedText}"
-        </p>
+        ${isBookmark ? `
+  <p class="study-annotation-note">
+    Página ${Number(annotation.pageNumber)} · Capítulo ${Number(annotation.chapter) + 1}
+  </p>
+` : `
+  <p class="study-annotation-quote">
+    "${selectedText}"
+  </p>
+`}
 
         ${isNote ? `
-          <p class="study-annotation-note">
-            ${noteText}
-          </p>
-        ` : `
-          <span
-            class="study-annotation-color"
-            style="background:${color}"
-          ></span>
-        `}
+  <p class="study-annotation-note">
+    ${noteText}
+  </p>
+` : !isBookmark ? `
+  <span
+    class="study-annotation-color"
+    style="background:${color}"
+  ></span>
+` : ""}
 
-        <small>
-          Capítulo ${Number(annotation.chapter) + 1}
-        </small>
+        ${!isBookmark ? `
+  <small>
+    Capítulo ${Number(annotation.chapter) + 1}
+  </small>
+` : ""}
         <button
   type="button"
   class="go-to-annotation"
   data-annotation-index="${index}"
->
-  Ir al fragmento →
+>${isBookmark ? "Ir a la página →" : "Ir al fragmento →"}
 </button>
 
 <button
