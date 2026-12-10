@@ -1828,6 +1828,12 @@ async function openPrivateBook(id) {
       isPrivate: true
     };
 
+      alert(
+  "DATOS DEL LIBRO\n" +
+  "isPrivate: " + state.currentBook.isPrivate + "\n" +
+  "language: " + state.currentBook.language
+);
+
       console.log("DATOS DEL LIBRO:", {
   isPrivate: state.currentBook.isPrivate,
   language: state.currentBook.language
