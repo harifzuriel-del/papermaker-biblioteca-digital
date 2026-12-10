@@ -13,10 +13,29 @@ const MAX_CHAPTER_LENGTH = 120000;
 const MAX_CHUNK_LENGTH = 350;
 const DEFAULT_BATCH_SIZE = 3;
 const MAX_BATCH_SIZE = 5;
-
 const AI_MODEL = "@cf/meta/m2m100-1.2b";
-const SOURCE_LANGUAGE = "en";
-const TARGET_LANGUAGE = "es";
+
+function getTranslationLanguages(sourceLanguage) {
+  const source = String(sourceLanguage || "")
+    .trim()
+    .toLowerCase();
+
+  if (source === "en") {
+    return {
+      sourceLanguage: "en",
+      targetLanguage: "es"
+    };
+  }
+
+  if (source === "es") {
+    return {
+      sourceLanguage: "es",
+      targetLanguage: "en"
+    };
+  }
+
+  return null;
+}
 
 // ==========================================
 // DIVIDIR TEXTO EN FRAGMENTOS
@@ -73,103 +92,65 @@ function splitIntoChunks(text, maxLength = MAX_CHUNK_LENGTH) {
 // WORKERS AI
 // ==========================================
 
-async function translateWithWorkersAI(text, env) {
+async function translateWithWorkersAI(text, env, languages) {
   if (!env.AI) {
-    throw new Error("El binding Workers AI no está disponible.");
+    throw new Error("Workers AI no está disponible.");
   }
 
   const result = await env.AI.run(AI_MODEL, {
     text,
-    source_lang: SOURCE_LANGUAGE,
-    target_lang: TARGET_LANGUAGE
+    source_lang: languages.sourceLanguage,
+    target_lang: languages.targetLanguage
   });
 
-  if (
-    !result ||
-    typeof result.translated_text !== "string" ||
-    !result.translated_text.trim()
-  ) {
-    throw new Error("Workers AI devolvió una traducción vacía.");
-  }
-
-  return result.translated_text.trim();
+  return result?.translated_text || "";
 }
 
 // ==========================================
 // LIBRETRANSLATE
 // ==========================================
 
-async function translateWithLibreTranslate(text, env) {
-  const translatorUrl = env.LIBRETRANSLATE_URL;
-
-  if (!translatorUrl) {
+async function translateWithLibreTranslate(text, env, languages) {
+  if (!env.LIBRE_TRANSLATE_URL) {
     throw new Error("LibreTranslate no está configurado.");
   }
 
-  const response = await fetch(
-    translatorUrl.replace(/\/+$/, "") + "/translate",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        q: text,
-        source: SOURCE_LANGUAGE,
-        target: TARGET_LANGUAGE,
-        format: "text"
-      }),
-      signal: AbortSignal.timeout(45000)
-    }
-  );
+  const response = await fetch(env.LIBRE_TRANSLATE_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      q: text,
+      source: languages.sourceLanguage,
+      target: languages.targetLanguage,
+      format: "text"
+    })
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `LibreTranslate respondió con HTTP ${response.status}.`
-    );
+    throw new Error("Error al traducir con LibreTranslate.");
   }
 
   const result = await response.json();
 
-  if (
-    !result ||
-    typeof result.translatedText !== "string" ||
-    !result.translatedText.trim()
-  ) {
-    throw new Error("LibreTranslate devolvió una traducción vacía.");
-  }
-
-  return result.translatedText.trim();
+  return result?.translatedText || "";
 }
 
 // ==========================================
 // MOTOR HÍBRIDO
 // ==========================================
-
-async function translateChunk(text, env) {
+async function translateChunk(text, env, languages) {
   try {
-    return {
-      text: await translateWithWorkersAI(text, env),
-      motor: "workers-ai"
-    };
-  } catch (aiError) {
-    console.error(
-      "Workers AI falló. Se intentará LibreTranslate:",
-      aiError
+    return await translateWithWorkersAI(text, env, languages);
+  } catch (error) {
+    console.error("Workers AI falló:", error);
+
+    return await translateWithLibreTranslate(
+      text,
+      env,
+      languages
     );
-
-    try {
-      return {
-        text: await translateWithLibreTranslate(text, env),
-        motor: "libretranslate"
-      };
-    } catch (fallbackError) {
-      console.error("También falló LibreTranslate:", fallbackError);
-
-      throw new Error(
-        "No fue posible traducir un fragmento con ninguno de los motores."
-      );
-    }
   }
 }
 
@@ -177,23 +158,25 @@ async function translateChunk(text, env) {
 // TRADUCIR UN PÁRRAFO
 // ==========================================
 
-async function translateParagraph(paragraph, env, stats) {
-  const chunks = splitIntoChunks(paragraph);
-  const translatedParts = [];
+async function translateParagraph(paragraph, env, stats, languages) {
+  const chunks = splitIntoChunks(paragraph, MAX_CHUNK_LENGTH);
+  const translatedChunks = [];
 
   for (const chunk of chunks) {
-    const result = await translateChunk(chunk, env);
+    const translated = await translateChunk(
+      chunk,
+      env,
+      languages
+    );
 
-    translatedParts.push(result.text);
-
-    if (result.motor === "workers-ai") {
-      stats.workersAI++;
-    } else {
-      stats.libreTranslate++;
+    if (!translated) {
+      throw new Error("No se pudo traducir un fragmento.");
     }
+
+    translatedChunks.push(translated);
   }
 
-  return translatedParts.join(" ");
+  return translatedChunks.join("");
 }
 
 // ==========================================
