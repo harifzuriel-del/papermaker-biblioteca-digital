@@ -2062,34 +2062,29 @@ async function translateCurrentChapter() {
     updateTranslationButton();
   }
 }
-
 function toggleChapterTranslation() {
+  const translated = state.translatedChapter;
+  const currentBookId = String(state.currentBook?.id ?? "");
+
   if (
-    !state.translatedChapter ||
-    state.translatedChapter.bookId !== String(state.currentBook?.id) ||
-    state.translatedChapter.chapter !== state.chapter
+    !translated ||
+    translated.bookId !== currentBookId ||
+    translated.chapter !== state.chapter
   ) {
+    state.showingTranslation = false;
+    updateTranslationButton();
     return;
   }
 
-  stopSpeech();
-
   state.showingTranslation = !state.showingTranslation;
 
-$("#chapterList").innerHTML = chapters.map((item, index) => `
-  <button
-    class="chapter-item ${index === state.chapter ? "active" : ""}"
-    data-chapter="${index}"
-    title="${esc(item.title)}">
-
-    <span class="chapter-number">${index + 1}</span>
-
-    <span class="chapter-name">${esc(item.title)}</span>
-
-  </button>
-`).join("");
-      
   renderChapter();
+
+  toast(
+    state.showingTranslation
+      ? "Mostrando traducción al español."
+      : "Mostrando texto original."
+  );
 }
 
 /* ========================================
