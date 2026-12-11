@@ -675,10 +675,11 @@ try {
 
     if (paragraph.trim()) {
       translated = await translateParagraph(
-        paragraph,
-        env,
-        stats
-      );
+  paragraph,
+  env,
+  stats,
+  languages
+);
     }
 
     // Guardado inmediato en D1.
