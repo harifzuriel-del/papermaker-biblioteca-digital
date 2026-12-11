@@ -581,7 +581,7 @@ if (!languages) {
         chapter: chapterIndex,
         title: chapter.title,
         paragraphs: complete,
-        language: TARGET_LANGUAGE,
+        language: languages.targetLanguage,
         cached: true,
         motor: "database"
       });
