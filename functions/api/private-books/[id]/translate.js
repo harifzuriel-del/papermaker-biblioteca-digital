@@ -206,7 +206,8 @@ async function getCompleteTranslation(
   book,
   user,
   chapterIndex,
-  paragraphCount
+  paragraphCount,
+  targetLanguage
 ) {
   const saved = await env.DB.prepare(
     `SELECT paragraphs_json
@@ -219,7 +220,7 @@ async function getCompleteTranslation(
     book.id,
     user.id,
     chapterIndex,
-    TARGET_LANGUAGE
+    targetLanguage
   ).first();
 
   if (!saved) return null;
@@ -250,7 +251,8 @@ async function getSavedParts(
   book,
   user,
   chapterIndex,
-  paragraphCount
+  paragraphCount,
+  targetLanguage
 ) {
   const result = await env.DB.prepare(
     `SELECT paragraph_index, translated_text
@@ -266,7 +268,7 @@ async function getSavedParts(
     String(book.id),
     String(user.id),
     chapterIndex,
-    TARGET_LANGUAGE,
+    targetLanguage,
     paragraphCount
   ).all();
 
