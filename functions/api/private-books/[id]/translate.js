@@ -555,7 +555,8 @@ if (!languages) {
       book,
       user,
       chapterIndex,
-      total
+      total,
+  languages.targetLanguage
     );
 
     if (complete) {
