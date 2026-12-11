@@ -140,17 +140,29 @@ async function translateWithLibreTranslate(text, env, languages) {
 // ==========================================
 // MOTOR HÍBRIDO
 // ==========================================
-async function translateChunk(text, env, languages) {
+async function translateChunk(text, env, languages, stats) {
   try {
-    return await translateWithWorkersAI(text, env, languages);
-  } catch (error) {
-    console.error("Workers AI falló:", error);
-
-    return await translateWithLibreTranslate(
+    const translated = await translateWithWorkersAI(
       text,
       env,
       languages
     );
+
+    stats.workersAI++;
+
+    return translated;
+  } catch (error) {
+    console.error("Workers AI falló:", error);
+
+    const translated = await translateWithLibreTranslate(
+      text,
+      env,
+      languages
+    );
+
+    stats.libreTranslate++;
+
+    return translated;
   }
 }
 
