@@ -294,7 +294,8 @@ async function saveTranslatedPart(
   user,
   chapterIndex,
   paragraphIndex,
-  translatedText
+  translatedText,
+  targetLanguage
 ) {
   await env.DB.prepare(
     `INSERT INTO private_book_translation_parts
@@ -322,7 +323,7 @@ async function saveTranslatedPart(
     String(book.id),
     String(user.id),
     chapterIndex,
-    TARGET_LANGUAGE,
+    targetLanguage,
     paragraphIndex,
     translatedText
   ).run();
