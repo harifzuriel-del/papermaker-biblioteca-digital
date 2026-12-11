@@ -742,12 +742,13 @@ try {
 
     try {
       await saveCompleteTranslation(
-        env,
-        book,
-        user,
-        chapterIndex,
-        translatedParagraphs
-      );
+  env,
+  book,
+  user,
+  chapterIndex,
+  translatedParagraphs,
+  languages.targetLanguage
+);
     } catch (error) {
       console.error("Error guardando capítulo completo:", error);
 
