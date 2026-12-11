@@ -685,13 +685,14 @@ try {
     // Guardado inmediato en D1.
 
     await saveTranslatedPart(
-      env,
-      book,
-      user,
-      chapterIndex,
-      index,
-      translated
-    );
+  env,
+  book,
+  user,
+  chapterIndex,
+  index,
+  translated,
+  languages.targetLanguage
+);
 
     savedParts.set(index, translated);
 
