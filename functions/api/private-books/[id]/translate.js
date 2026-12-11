@@ -171,14 +171,20 @@ async function translateChunk(text, env, languages, stats) {
 // ==========================================
 
 async function translateParagraph(paragraph, env, stats, languages) {
-  const chunks = splitIntoChunks(paragraph, MAX_CHUNK_LENGTH);
+async function translateParagraph(paragraph, env, stats, languages) {
+  const chunks = splitIntoChunks(
+    paragraph,
+    MAX_CHUNK_LENGTH
+  );
+
   const translatedChunks = [];
 
   for (const chunk of chunks) {
     const translated = await translateChunk(
       chunk,
       env,
-      languages
+      languages,
+      stats
     );
 
     if (!translated) {
