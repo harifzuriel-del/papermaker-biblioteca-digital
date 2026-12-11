@@ -463,15 +463,17 @@ export async function onRequestPost({ request, env, params }) {
     }, 404);
   }
 
-  // ----------------------------------------
-  // 5. VALIDAR IDIOMA DE ORIGEN
-  // ----------------------------------------
+// ----------------------------------------
+// 5. IDENTIFICAR IDIOMA DE ORIGEN Y DESTINO
+// ----------------------------------------
 
-  if (book.language !== SOURCE_LANGUAGE) {
-    return json({
-      error: "Por ahora la traducción está configurada para libros en inglés."
-    }, 400);
-  }
+const languages = getTranslationLanguages(book.language);
+
+if (!languages) {
+  return json({
+    error: "El idioma de este libro todavía no está soportado. Por ahora se admite inglés y español."
+  }, 400);
+}
 
   // ----------------------------------------
   // 6. LEER CAPÍTULO
