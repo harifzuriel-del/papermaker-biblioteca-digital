@@ -338,7 +338,8 @@ async function saveCompleteTranslation(
   book,
   user,
   chapterIndex,
-  translatedParagraphs
+  translatedParagraphs,
+  targetLanguage
 ) {
   await env.DB.prepare(
     `INSERT INTO private_book_translations
@@ -364,11 +365,10 @@ async function saveCompleteTranslation(
     book.id,
     user.id,
     chapterIndex,
-    TARGET_LANGUAGE,
+    targetLanguage,
     JSON.stringify(translatedParagraphs)
   ).run();
 }
-
 // ==========================================
 // ENDPOINT PRINCIPAL
 // ==========================================
