@@ -764,7 +764,7 @@ try {
         chapter: chapterIndex,
         title: chapter.title,
         paragraphs: translatedParagraphs,
-        language: TARGET_LANGUAGE,
+        language: languages.targetLanguage,
         cached: false,
         guardado: true,
         motores: stats
