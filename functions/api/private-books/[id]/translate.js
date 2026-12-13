@@ -992,7 +992,8 @@ if (!languages) {
       book,
       user,
       chapterIndex,
-      total
+      total,
+  languages.targetLanguage
     );
 
     // Si todos los párrafos están guardados, reconstruir
