@@ -903,11 +903,13 @@ export async function onRequestGet({ request, env, params }) {
       }, 404);
     }
 
-    if (book.language !== SOURCE_LANGUAGE) {
-      return json({
-        error: "El libro no está en inglés."
-      }, 400);
-    }
+    const languages = getTranslationLanguages(book.language);
+
+if (!languages) {
+  return json({
+    error: "El idioma de este libro todavía no está soportado. Por ahora se admite inglés y español."
+  }, 400);
+}
 
     // 5. Leer contenido del libro
     let content;
