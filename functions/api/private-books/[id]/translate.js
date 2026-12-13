@@ -1031,7 +1031,7 @@ export async function onRequestGet({ request, env, params }) {
         cached: true,
         chapter: chapterIndex,
         title: chapter.title,
-        language: TARGET_LANGUAGE,
+        language: languages.targetLanguage,
         total,
         completed: total,
         nextIndex: total,
