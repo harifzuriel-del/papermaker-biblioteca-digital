@@ -1,3 +1,4 @@
+
 import {
   json,
   currentUser,
@@ -14,6 +15,10 @@ const MAX_CHUNK_LENGTH = 350;
 const DEFAULT_BATCH_SIZE = 3;
 const MAX_BATCH_SIZE = 5;
 const AI_MODEL = "@cf/meta/m2m100-1.2b";
+
+// ==========================================
+// IDIOMAS DE TRADUCCIÓN
+// ==========================================
 
 function getTranslationLanguages(sourceLanguage) {
   const source = String(sourceLanguage || "")
@@ -140,6 +145,7 @@ async function translateWithLibreTranslate(text, env, languages) {
 // ==========================================
 // MOTOR HÍBRIDO
 // ==========================================
+
 async function translateChunk(text, env, languages, stats) {
   try {
     const translated = await translateWithWorkersAI(
@@ -170,7 +176,6 @@ async function translateChunk(text, env, languages, stats) {
 // TRADUCIR UN PÁRRAFO
 // ==========================================
 
-async function translateParagraph(paragraph, env, stats, languages) {
 async function translateParagraph(paragraph, env, stats, languages) {
   const chunks = splitIntoChunks(
     paragraph,
@@ -236,7 +241,10 @@ async function getCompleteTranslation(
       return paragraphs;
     }
   } catch (error) {
-    console.error("La caché completa no contiene JSON válido:", error);
+    console.error(
+      "La caché completa no contiene JSON válido:",
+      error
+    );
   }
 
   return null;
@@ -369,15 +377,14 @@ async function saveCompleteTranslation(
     JSON.stringify(translatedParagraphs)
   ).run();
 }
+
 // ==========================================
-// ENDPOINT PRINCIPAL
+// ENDPOINT POST: TRADUCIR
 // ==========================================
 
 export async function onRequestPost({ request, env, params }) {
 
-  // ----------------------------------------
   // 1. VALIDAR ORIGEN
-  // ----------------------------------------
 
   if (!sameOrigin(request)) {
     return json({
@@ -385,9 +392,7 @@ export async function onRequestPost({ request, env, params }) {
     }, 403);
   }
 
-  // ----------------------------------------
   // 2. VALIDAR SESIÓN
-  // ----------------------------------------
 
   const user = await currentUser(request, env);
 
@@ -397,9 +402,7 @@ export async function onRequestPost({ request, env, params }) {
     }, 401);
   }
 
-  // ----------------------------------------
   // 3. LEER SOLICITUD
-  // ----------------------------------------
 
   const parsed = await bodyJsonLimited(request, 10000);
 
@@ -421,9 +424,6 @@ export async function onRequestPost({ request, env, params }) {
       error: "El capítulo solicitado no es válido."
     }, 400);
   }
-
-  // batchSize activa el modo por bloques.
-  // Sin batchSize se conserva el comportamiento anterior.
 
   const batchMode = body.batchSize !== undefined;
 
@@ -447,9 +447,7 @@ export async function onRequestPost({ request, env, params }) {
     }, 400);
   }
 
-  // ----------------------------------------
   // 4. BUSCAR LIBRO DEL USUARIO
-  // ----------------------------------------
 
   const book = await env.DB.prepare(
     `SELECT id, language, content_json
@@ -463,21 +461,17 @@ export async function onRequestPost({ request, env, params }) {
     }, 404);
   }
 
-// ----------------------------------------
-// 5. IDENTIFICAR IDIOMA DE ORIGEN Y DESTINO
-// ----------------------------------------
+  // 5. IDENTIFICAR IDIOMAS
 
-const languages = getTranslationLanguages(book.language);
+  const languages = getTranslationLanguages(book.language);
 
-if (!languages) {
-  return json({
-    error: "El idioma de este libro todavía no está soportado. Por ahora se admite inglés y español."
-  }, 400);
-}
+  if (!languages) {
+    return json({
+      error: "El idioma de este libro todavía no está soportado. Por ahora se admite inglés y español."
+    }, 400);
+  }
 
-  // ----------------------------------------
   // 6. LEER CAPÍTULO
-  // ----------------------------------------
 
   let content;
 
@@ -514,9 +508,7 @@ if (!languages) {
 
   const paragraphs = chapter.paragraphs;
 
-  // ----------------------------------------
   // 7. VALIDAR CONTENIDO
-  // ----------------------------------------
 
   if (
     paragraphs.some(
@@ -545,9 +537,7 @@ if (!languages) {
   const chapterIndex = body.chapter;
   const total = paragraphs.length;
 
-  // ----------------------------------------
   // 8. REVISAR CACHÉ COMPLETA
-  // ----------------------------------------
 
   try {
     const complete = await getCompleteTranslation(
@@ -556,7 +546,7 @@ if (!languages) {
       user,
       chapterIndex,
       total,
-  languages.targetLanguage
+      languages.targetLanguage
     );
 
     if (complete) {
@@ -567,6 +557,7 @@ if (!languages) {
           title: chapter.title,
           complete: true,
           cached: true,
+          language: languages.targetLanguage,
           total,
           completed: total,
           nextIndex: total,
@@ -587,16 +578,17 @@ if (!languages) {
       });
     }
   } catch (error) {
-    console.error("Error consultando traducción completa:", error);
+    console.error(
+      "Error consultando traducción completa:",
+      error
+    );
 
     return json({
       error: "No se pudo consultar la traducción guardada."
     }, 500);
   }
 
-  // ----------------------------------------
   // 9. RECUPERAR PROGRESO
-  // ----------------------------------------
 
   let savedParts;
 
@@ -606,7 +598,8 @@ if (!languages) {
       book,
       user,
       chapterIndex,
-      total
+      total,
+      languages.targetLanguage
     );
   } catch (error) {
     console.error("Error recuperando progreso:", error);
@@ -616,9 +609,7 @@ if (!languages) {
     }, 500);
   }
 
-  // ----------------------------------------
   // 10. DETERMINAR PÁRRAFOS PENDIENTES
-  // ----------------------------------------
 
   let indexes;
 
@@ -635,13 +626,11 @@ if (!languages) {
       }
     }
 
-    // Si los primeros párrafos ya estaban guardados,
-    // avanzar hasta encontrar trabajo pendiente.
-
     if (indexes.length === 0) {
       for (let i = 0; i < total; i++) {
         if (!savedParts.has(i)) {
           indexes.push(i);
+
           if (indexes.length >= batchSize) break;
         }
       }
@@ -656,71 +645,65 @@ if (!languages) {
     }
   }
 
- // ----------------------------------------
-// 11. TRADUCIR Y GUARDAR CADA PÁRRAFO
-// ----------------------------------------
+  // 11. TRADUCIR Y GUARDAR CADA PÁRRAFO
 
-const stats = {
-  workersAI: 0,
-  libreTranslate: 0
-};
+  const stats = {
+    workersAI: 0,
+    libreTranslate: 0
+  };
 
-const items = [];
+  const items = [];
 
-try {
-  for (const index of indexes) {
-    const paragraph = paragraphs[index];
+  try {
+    for (const index of indexes) {
+      const paragraph = paragraphs[index];
 
-    let translated = "";
+      let translated = "";
 
-    if (paragraph.trim()) {
-      translated = await translateParagraph(
-  paragraph,
-  env,
-  stats,
-  languages
-);
+      if (paragraph.trim()) {
+        translated = await translateParagraph(
+          paragraph,
+          env,
+          stats,
+          languages
+        );
+      }
+
+      await saveTranslatedPart(
+        env,
+        book,
+        user,
+        chapterIndex,
+        index,
+        translated,
+        languages.targetLanguage
+      );
+
+      savedParts.set(index, translated);
+
+      items.push({
+        index,
+        text: translated
+      });
     }
+  } catch (error) {
+    console.error("Error durante la traducción:", error);
 
-    // Guardado inmediato en D1.
-
-    await saveTranslatedPart(
-  env,
-  book,
-  user,
-  chapterIndex,
-  index,
-  translated,
-  languages.targetLanguage
-);
-
-    savedParts.set(index, translated);
-
-    items.push({
-      index,
-      text: translated
-    });
+    return json({
+      ok: false,
+      error: error?.message ||
+        "No se pudo completar este bloque.",
+      guardado: true,
+      items,
+      completed: savedParts.size,
+      total,
+      progress: Math.floor(
+        (savedParts.size / total) * 100
+      )
+    }, 502);
   }
-} catch (error) {
-  console.error("Error durante la traducción:", error);
 
-  return json({
-    ok: false,
-    error: error?.message ||
-      "No se pudo completar este bloque.",
-    guardado: true,
-    items,
-    completed: savedParts.size,
-    total,
-    progress: Math.floor(
-      (savedParts.size / total) * 100
-    )
-  }, 502);
-}
-
-  // ----------------------------------------
   // 12. COMPROBAR SI TERMINÓ EL CAPÍTULO
-  // ----------------------------------------
 
   const complete = savedParts.size === total;
 
@@ -738,19 +721,20 @@ try {
       translatedParagraphs.push(savedParts.get(i));
     }
 
-    // Guardar también la caché completa anterior.
-
     try {
       await saveCompleteTranslation(
-  env,
-  book,
-  user,
-  chapterIndex,
-  translatedParagraphs,
-  languages.targetLanguage
-);
+        env,
+        book,
+        user,
+        chapterIndex,
+        translatedParagraphs,
+        languages.targetLanguage
+      );
     } catch (error) {
-      console.error("Error guardando capítulo completo:", error);
+      console.error(
+        "Error guardando capítulo completo:",
+        error
+      );
 
       return json({
         error: "Los párrafos están guardados, pero no se pudo actualizar la caché completa.",
@@ -788,9 +772,7 @@ try {
     });
   }
 
-  // ----------------------------------------
   // 13. DEVOLVER AVANCE DEL BLOQUE
-  // ----------------------------------------
 
   let nextIndex = 0;
 
@@ -802,10 +784,6 @@ try {
   }
 
   if (!batchMode) {
-    // Compatibilidad temporal con el frontend anterior.
-    // Devuelve el avance guardado en D1, aunque el capítulo
-    // todavía no esté completo.
-
     return json({
       ok: true,
       chapter: chapterIndex,
@@ -816,6 +794,7 @@ try {
       ),
       complete: false,
       guardado: true,
+      language: languages.targetLanguage,
       total,
       completed: savedParts.size,
       nextIndex,
@@ -844,24 +823,24 @@ try {
   });
 }
 
-
 // ==========================================
-// CONSULTAR TRADUCCIÓN GUARDADA
+// ENDPOINT GET: CONSULTAR TRADUCCIÓN GUARDADA
 // GET /api/private-books/:id/translate?chapter=0
-// Esta ruta SOLO consulta D1.
-// No inicia traducciones ni consume motores.
+// SOLO consulta D1. No inicia traducciones.
 // ==========================================
 
 export async function onRequestGet({ request, env, params }) {
   try {
-    // 1. Validar origen
+    // 1. VALIDAR ORIGEN
+
     if (!sameOrigin(request)) {
       return json({
         error: "Origen no permitido."
       }, 403);
     }
 
-    // 2. Validar sesión
+    // 2. VALIDAR SESIÓN
+
     const user = await currentUser(request, env);
 
     if (!user) {
@@ -870,17 +849,22 @@ export async function onRequestGet({ request, env, params }) {
       }, 401);
     }
 
-    // 3. Validar capítulo solicitado
+    // 3. VALIDAR CAPÍTULO
+
     const url = new URL(request.url);
     const chapterParam = url.searchParams.get("chapter");
 
-    if (chapterParam === null || chapterParam.trim() === "") {
-    return json({
-    error: "Debes indicar el capítulo solicitado."
-    }, 400);
+    if (
+      chapterParam === null ||
+      chapterParam.trim() === ""
+    ) {
+      return json({
+        error: "Debes indicar el capítulo solicitado."
+      }, 400);
     }
 
     const chapterIndex = Number(chapterParam);
+
     if (
       !Number.isInteger(chapterIndex) ||
       chapterIndex < 0
@@ -890,7 +874,8 @@ export async function onRequestGet({ request, env, params }) {
       }, 400);
     }
 
-    // 4. Buscar libro perteneciente al usuario
+    // 4. BUSCAR LIBRO DEL USUARIO
+
     const book = await env.DB.prepare(
       `SELECT id, language, content_json
        FROM private_books
@@ -903,15 +888,18 @@ export async function onRequestGet({ request, env, params }) {
       }, 404);
     }
 
+    // 5. IDENTIFICAR IDIOMAS
+
     const languages = getTranslationLanguages(book.language);
 
-if (!languages) {
-  return json({
-    error: "El idioma de este libro todavía no está soportado. Por ahora se admite inglés y español."
-  }, 400);
-}
+    if (!languages) {
+      return json({
+        error: "El idioma de este libro todavía no está soportado. Por ahora se admite inglés y español."
+      }, 400);
+    }
 
-    // 5. Leer contenido del libro
+    // 6. LEER CONTENIDO DEL LIBRO
+
     let content;
 
     try {
@@ -944,7 +932,8 @@ if (!languages) {
     }
 
     const total = chapter.paragraphs.length;
-        if (total === 0) {
+
+    if (total === 0) {
       return json({
         error: "El capítulo no contiene texto para consultar."
       }, 400);
@@ -960,15 +949,16 @@ if (!languages) {
       }, 400);
     }
 
-    // 6. Consultar primero la caché completa
+    // 7. CONSULTAR CACHÉ COMPLETA
+
     const completeTranslation = await getCompleteTranslation(
-  env,
-  book,
-  user,
-  chapterIndex,
-  total,
-  languages.targetLanguage
-);
+      env,
+      book,
+      user,
+      chapterIndex,
+      total,
+      languages.targetLanguage
+    );
 
     if (completeTranslation) {
       return json({
@@ -986,18 +976,19 @@ if (!languages) {
       });
     }
 
-    // 7. Si no hay caché completa, consultar párrafos guardados
+    // 8. CONSULTAR PÁRRAFOS GUARDADOS
+
     const savedParts = await getSavedParts(
       env,
       book,
       user,
       chapterIndex,
       total,
-  languages.targetLanguage
+      languages.targetLanguage
     );
 
-    // Si todos los párrafos están guardados, reconstruir
-    // la traducción completa desde la tabla de partes.
+    // 9. RECONSTRUIR CACHÉ COMPLETA SI YA ESTÁ TODO GUARDADO
+
     if (savedParts.size === total) {
       const translatedParagraphs = [];
 
@@ -1012,17 +1003,16 @@ if (!languages) {
         translatedParagraphs.push(savedParts.get(i));
       }
 
-      // Intentar actualizar la caché completa para futuras consultas.
       try {
         await saveCompleteTranslation(
           env,
           book,
           user,
           chapterIndex,
-          translatedParagraphs
+          translatedParagraphs,
+          languages.targetLanguage
         );
       } catch (error) {
-        // La traducción sigue siendo recuperable desde las partes.
         console.error(
           "No se pudo reconstruir la caché completa:",
           error
@@ -1044,7 +1034,8 @@ if (!languages) {
       });
     }
 
-    // 8. Si está incompleta, informar avance sin traducir nada.
+    // 10. INFORMAR AVANCE SIN TRADUCIR
+
     let nextIndex = 0;
 
     while (
