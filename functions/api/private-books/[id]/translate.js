@@ -777,7 +777,7 @@ try {
       title: chapter.title,
       complete: true,
       cached: false,
-      language: TARGET_LANGUAGE,
+      language: languages.targetLanguage,
       total,
       completed: total,
       nextIndex: total,
