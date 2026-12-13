@@ -962,12 +962,13 @@ if (!languages) {
 
     // 6. Consultar primero la caché completa
     const completeTranslation = await getCompleteTranslation(
-      env,
-      book,
-      user,
-      chapterIndex,
-      total
-    );
+  env,
+  book,
+  user,
+  chapterIndex,
+  total,
+  languages.targetLanguage
+);
 
     if (completeTranslation) {
       return json({
