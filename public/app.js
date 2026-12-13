@@ -1883,7 +1883,11 @@ async function openPrivateBook(id) {
 
 function canTranslateCurrentBook() {
   return state.currentBook?.isPrivate === true &&
-    state.currentBook?.language === "en";
+    ["en", "es"].includes(
+      String(state.currentBook?.language || "")
+        .trim()
+        .toLowerCase()
+    );
 }
 
 function updateTranslationButton() {
