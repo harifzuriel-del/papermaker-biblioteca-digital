@@ -2097,7 +2097,7 @@ function toggleChapterTranslation() {
 
   toast(
     state.showingTranslation
-      ? "Mostrando traducción al español."
+      ? "Mostrando traducción."
       : "Mostrando texto original."
   );
 }
