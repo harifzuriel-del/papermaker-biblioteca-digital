@@ -1827,14 +1827,7 @@ async function openPrivateBook(id) {
       rights_note: "Libro privado de tu cuenta.",
       isPrivate: true
     };
-
-    
-
-      console.log("DATOS DEL LIBRO:", {
-  isPrivate: state.currentBook.isPrivate,
-  language: state.currentBook.language
-});
-
+      
     state.content = data.content;
     state.chapter = 0;
     state.translatedChapter = null;
