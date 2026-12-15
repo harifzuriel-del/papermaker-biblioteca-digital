@@ -1899,8 +1899,8 @@ async function translateCurrentChapter() {
   const button = $("#translateButton");
 
   if (!canTranslateCurrentBook()) {
-    toast("La traducción está disponible para libros privados en inglés.");
-    return;
+  toast("La traducción está disponible para libros privados en inglés o español.");
+  return;
   }
 
   const bookId = String(state.currentBook.id);
